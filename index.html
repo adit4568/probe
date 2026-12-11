@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>probe-init</title></head>
+<body><h3>bridge probe</h3><pre id="out">running…</pre>
+<script>
+var R = [];
+function p(s) {
+  R.push(String(s));
+  document.getElementById('out').textContent = R.join('\n');
+  document.title = 'P:' + R.join('~').substring(0, 900);
+}
+p('href=' + location.href);
+p('imToken=' + (typeof window.imToken));
+p('ethereum=' + (typeof window.ethereum));
+p('bitcoin=' + (typeof window.bitcoin));
+p('tronWeb=' + (typeof window.tronWeb));
+p('btcwallet=' + (typeof window.btcwallet));
+
+function call(name, payload) {
+  try {
+    window.imToken.callAPI(name, payload || {}, function (err, res) {
+      p('REPLY ' + name + ' err=' + JSON.stringify(err) + ' res=' + JSON.stringify(res).substring(0, 120));
+    });
+  } catch (e) { p('THROW ' + name + ' ' + e); }
+}
+
+if (window.ethereum) {
+  window.ethereum.request({ method: 'eth_chainId' }).then(function (c) { p('eth_chainId=' + c); })
+    .catch(function (e) { p('eth_chainId ERR ' + e); });
+  window.ethereum.request({ method: 'eth_accounts' }).then(function (a) {
+    p('eth_accounts=' + JSON.stringify(a));
+    if (a && a[0]) {
+      window.ethereum.request({ method: 'personal_sign', params: ['0x68656c6c6f', a[0]] })
+        .then(function (s) { p('personal_sign=' + JSON.stringify(s).substring(0, 80)); })
+        .catch(function (e) { p('personal_sign ERR ' + e); });
+    }
+  }).catch(function (e) { p('eth_accounts ERR ' + e); });
+}
+['tcx.request', 'tcx.callTcxApi', 'wallet.callTcxApi', 'private.callTcxApi', 'ethereum.api'].forEach(function (n) {
+  call(n, { method: 'get_derived_key' });
+});
+p('DONE');
+</script></body></html>
